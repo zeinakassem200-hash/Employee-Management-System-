@@ -1,4 +1,5 @@
-public class AppStartup {
+
+public class AppStartUp {
     public static void initialize(String employeesCsvPath, String departmentsCsvPath) {
         EmployeeFileHandler empHandler = EmployeeFileHandler.getInstance();
         if (employeesCsvPath != null && !employeesCsvPath.isBlank()) {
@@ -12,6 +13,6 @@ public class AppStartup {
             deptHandler.loadAll();
         }
     }
-
+     
     
 }

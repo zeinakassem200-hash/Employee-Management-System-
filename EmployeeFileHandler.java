@@ -10,6 +10,7 @@ import java.util.List;
 import java.io.FileNotFoundException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 
 public class EmployeeFileHandler implements FileHandler {
     private static volatile EmployeeFileHandler instance;
@@ -66,7 +67,7 @@ public void loadAll() {
 
             String id         = row[0].trim();
             String name       = row[1].trim();
-            String rawDept = row[2].trim().toLowerCase()
+            String rawDept = row[2].trim().toLowerCase();
             Department dept = findDepartmentByName(rawDept);
             int age           = Integer.parseInt(row[3].trim());
             String position   = row[4].trim();
@@ -110,7 +111,7 @@ public void loadAll() {
     }
 }
     @Override
-    public void saveAll() {
+    public void saveAllToCsv() {
         try (CSVWriter writer = new CSVWriter(new FileWriter(filePath))) {
             for (Employee emp : employeesStored) {
                 String[] row;
@@ -147,9 +148,7 @@ public void loadAll() {
         }
     }
 
-    public void saveAllToCsv() {
-        saveAll();
-    }
+   
 
 public boolean updateEmployeeInFile(Employee updatedEmployee) {
     if (updatedEmployee == null || updatedEmployee.getId() == null) {
@@ -168,7 +167,7 @@ public boolean updateEmployeeInFile(Employee updatedEmployee) {
 
     employeesStored.set(index, updatedEmployee);
     try {
-        saveAll();
+        saveAllToCsv();
         return true;
     } catch (UncheckedIOException e) {
         employeesStored.set(index, existing);
@@ -194,7 +193,7 @@ public boolean updateEmployeeInFile(Employee updatedEmployee) {
 
     Employee removed = employeesStored.remove(indexToRemove);
     try {
-        saveAll();
+        saveAllToCsv();
         return true;
     } catch (UncheckedIOException e) {
         employeesStored.add(indexToRemove, removed);
@@ -215,7 +214,7 @@ public boolean updateEmployeeInFile(Employee updatedEmployee) {
 
     employeesStored.add(newEmployee);
     try {
-        saveAll();
+        saveAllToCsv();
         return true;
     } catch (UncheckedIOException e) {
         employeesStored.remove(employeesStored.size() - 1);
@@ -226,9 +225,9 @@ public boolean updateEmployeeInFile(Employee updatedEmployee) {
 
   
 
-  public Employee searchEmployeeById(int id) {
+  public Employee searchEmployeeById(String id) {
     for (Employee emp : employeesStored) {
-        if (emp != null && emp.getId() == id) {
+        if (emp != null && emp.getId().equals(id) ) {
             return emp;
         }
     }

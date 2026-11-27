@@ -10,6 +10,7 @@ import java.util.List;
  import java.io.FileNotFoundException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 
 public class DepartmentFileHandler implements FileHandler {
     private static volatile DepartmentFileHandler instance;
@@ -69,7 +70,6 @@ public void loadAll() {
         }
     } catch (FileNotFoundException e) {
 
-    } catch (IOException | CsvValidationException e) {
         System.err.println("Failed to load departments CSV: " + e.getMessage());
     }
 }
@@ -98,7 +98,7 @@ private void createDepartment(String name, String id) {
 }
 
 @Override
-public void saveAll() {
+public void saveAllToCsv() {
     try (CSVWriter writer = new CSVWriter(new FileWriter(filePath))) {
         for (Department dept : departmentsStored) {
             writer.writeNext(new String[] {
@@ -112,26 +112,10 @@ public void saveAll() {
 }
 
 public boolean addDepartment(Department dept) {
-    if (dept == null || dept.getId() == null || dept.getName() == null) {
-        return false;
-    }
-
-    String newId = dept.getId().trim();
-    String newNameLower = dept.getName().trim().toLowerCase(Locale.ROOT);
-    if (newId.isEmpty() || newNameLower.isEmpty()) {
-        return false;
-    }
-
-    Department existingByName = findDepartmentByName(newNameLower);
-    Department existingById = findDepartmentById(newId);
-
-    if (existingById != null || existingByName != null) {
-        return false;
-    }
-
+  
     departmentsStored.add(dept);
     try {
-        saveAll();
+        saveAllToCsv();
         return true;
     } catch (UncheckedIOException e) {
         departmentsStored.remove(departmentsStored.size() - 1);
@@ -141,18 +125,9 @@ public boolean addDepartment(Department dept) {
 }
   
  public boolean removeDepartment(Department dept) {
-    if (dept == null) {
-        return false;
-    }
+    
 
-    Department target = findDepartmentById(dept.getId());
-    if (target == null) {
-        target = findDepartmentByName(dept.getName());
-    }
-    if (target == null) {
-        return false;
-    }
-
+    Department target=findDepartmentById(dept.getId());
     int index = departmentsStored.indexOf(target);
     if (index == -1) {
         return false;
@@ -160,7 +135,7 @@ public boolean addDepartment(Department dept) {
 
     Department removed = departmentsStored.remove(index);
     try {
-        saveAll();
+        saveAllToCsv();
         return true;
     } catch (UncheckedIOException e) {
         departmentsStored.add(index, removed);
@@ -168,7 +143,7 @@ public boolean addDepartment(Department dept) {
         return false;
     }
 }
-   Department findDepartmentByName(String rawName) {
+   public Department findDepartmentByName(String rawName) {
     if (rawName == null) {
         return null;
     }
