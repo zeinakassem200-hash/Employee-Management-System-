@@ -1,17 +1,16 @@
-package com.company.ems.ui;
-import javax.swing.*;
 import java.awt.*;
 import java.util.List;
+import javax.swing.*;
 
 public class DepartmentPanel extends JPanel {
 
     private final MainFrame mainFrame;
     private final DepartmentManager manager;
-
     private final JTextField idField = new JTextField(12);
     private final JTextField nameField = new JTextField(18);
     private final DefaultListModel<String> listModel = new DefaultListModel<>();
     private final JList<String> departmentList = new JList<>(listModel);
+    private final JButton removeButton = new JButton("Remove Selected");
 
     public DepartmentPanel(MainFrame mainFrame, DepartmentManager manager) {
         this.mainFrame = mainFrame;
@@ -59,7 +58,22 @@ public class DepartmentPanel extends JPanel {
     private JPanel buildListPanel() {
         JPanel panel = new JPanel(new BorderLayout(6, 6));
         panel.setBorder(BorderFactory.createTitledBorder("Existing Departments"));
+
+        departmentList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        removeButton.setEnabled(false);
+        removeButton.addActionListener(e -> handleRemoveDepartment());
+
+        departmentList.addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                removeButton.setEnabled(departmentList.getSelectedIndex() != -1);
+            }
+        });
+
+        JPanel bottomBar = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bottomBar.add(removeButton);
+
         panel.add(new JScrollPane(departmentList), BorderLayout.CENTER);
+        panel.add(bottomBar, BorderLayout.SOUTH);
         return panel;
     }
 
@@ -101,16 +115,56 @@ public class DepartmentPanel extends JPanel {
         }
     }
 
-public void refreshDepartments() {
-    listModel.clear();
-    List<Department> departments = manager.getDepartments();
-    if (departments == null) {
-        return;
-    }
-    for (Department dept : departments) {
-        if (dept != null) {
-            listModel.addElement(dept.getId() + " - " + dept.getName());
+    private void handleRemoveDepartment() {
+        String selectedEntry = departmentList.getSelectedValue();
+        if (selectedEntry == null || selectedEntry.isBlank()) {
+            JOptionPane.showMessageDialog(this,
+                    "Please select a department to remove.",
+                    "No Selection",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int separatorIndex = selectedEntry.indexOf(" - ");
+        String id = separatorIndex > 0 ? selectedEntry.substring(0, separatorIndex).trim() : selectedEntry.trim();
+
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "Remove department \"" + selectedEntry + "\"?",
+                "Confirm Removal",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+
+        if (confirm != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        boolean removed = manager.removeDepartmentbyId(id);
+        if (removed) {
+            refreshDepartments();
+            JOptionPane.showMessageDialog(this,
+                    "Department removed successfully.",
+                    "Success",
+                    JOptionPane.INFORMATION_MESSAGE);
+        } else {
+            JOptionPane.showMessageDialog(this,
+                    "Could not remove department. Please check file permissions or logs.",
+                    "Remove Error",
+                    JOptionPane.ERROR_MESSAGE);
         }
     }
-}
+
+    public void refreshDepartments() {
+        listModel.clear();
+        List<Department> departments = manager.getDepartments();
+        if (departments == null) {
+            removeButton.setEnabled(false);
+            return;
+        }
+        for (Department dept : departments) {
+            if (dept != null) {
+                listModel.addElement(dept.getId() + " - " + dept.getName());
+            }
+        }
+        removeButton.setEnabled(departmentList.getSelectedIndex() != -1);
+    }
 }

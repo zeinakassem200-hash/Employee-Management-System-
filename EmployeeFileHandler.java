@@ -12,11 +12,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 
-public class EmployeeFileHandler implements FileHandler {
+public class EmployeeFileHandler extends FileHandler {
     private static volatile EmployeeFileHandler instance;
-
     private String filePath = "employees.csv";
     private final List<Employee> employeesStored = new ArrayList<>();
+    
 
     private EmployeeFileHandler() {
     }
@@ -49,6 +49,7 @@ public class EmployeeFileHandler implements FileHandler {
  
 
 @Override
+@Override
 public void loadAll() {
     employeesStored.clear();
 
@@ -67,13 +68,18 @@ public void loadAll() {
 
             String id         = row[0].trim();
             String name       = row[1].trim();
-            String rawDept = row[2].trim().toLowerCase();
-            Department dept = findDepartmentByName(rawDept);
+            String rawDept    = row[2].trim().toLowerCase(Locale.ROOT);
+            Department dept   = findDepartmentByName(rawDept);
             int age           = Integer.parseInt(row[3].trim());
             String position   = row[4].trim();
+
             String payField6  = row[6].trim();
             String[] payParts = payField6.split(":", 2);
-            String col6Label  = payParts[0].trim().toLowerCase();
+            String col6Label  = payParts[0].trim().toLowerCase(Locale.ROOT);
+
+            String rawCol7 = (row.length >= 8 && row[7] != null && !row[7].isBlank())
+                    ? row[7].trim()
+                    : "";
 
             if (col6Label.startsWith("monthly salary")) {
                 if (payParts.length < 2) {
@@ -81,11 +87,7 @@ public void loadAll() {
                     continue;
                 }
                 double monthlySalary = Double.parseDouble(payParts[1].trim());
-                double monthlyBonus = 0.0;
-
-                if (row.length >= 8 && row[7] != null && !row[7].isBlank() && row[7].contains(":")) {
-                    monthlyBonus = Double.parseDouble(row[7].split(":", 2)[1].trim());
-                }
+                double monthlyBonus = parseValueAfterColon(rawCol7);
 
                 employeesStored.add(
                     new FullTimeEmployee(id, name, dept, age, position, monthlySalary, monthlyBonus)
@@ -96,58 +98,75 @@ public void loadAll() {
                     continue;
                 }
                 double hourlyRate = Double.parseDouble(payParts[1].trim());
+                double hoursWorked = parseValueAfterColon(rawCol7);
 
                 employeesStored.add(
-                    new PartTimeEmployee(id, name, dept, age, position, hourlyRate)
+                    new PartTimeEmployee(id, name, dept, age, position, hourlyRate, hoursWorked)
                 );
             } else {
                 System.err.println("Skipping unrecognized pay field in column 6: " + row[6]);
             }
         }
     } catch (FileNotFoundException e) {
-        
+        // File does not exist yet; nothing to load.
     } catch (IOException | CsvValidationException e) {
         System.err.println("Failed to load employees CSV: " + e.getMessage());
     }
 }
-    @Override
-    public void saveAllToCsv() {
-        try (CSVWriter writer = new CSVWriter(new FileWriter(filePath))) {
-            for (Employee emp : employeesStored) {
-                String[] row;
 
-                if (emp instanceof FullTimeEmployee ft) {
-                    row = new String[] {
-                        emp.getId(),
-                        emp.getName(),
-                        emp.getDepartment().getName(),
-                        String.valueOf(emp.getAge()),
-                        emp.getPosition(),
-                        "FullTime",
-                        "monthly salary: " + ft.getMonthlySalary(),
-                        "monthly bonus: " + ft.getMonthlyBonus()
-                    };
-                } else if (emp instanceof PartTimeEmployee pt) {
-                    row = new String[] {
-                        emp.getId(),
-                        emp.getName(),
-                        emp.getDepartment().getName(),
-                        String.valueOf(emp.getAge()),
-                        emp.getPosition(),
-                        "PartTime",
-                        "hourly rate: " + pt.getHourlyRate()
-                    };
-                } else {
-                    throw new IllegalArgumentException("Unsupported Employee subtype: " + emp.getClass().getName());
-                }
-
-                writer.writeNext(row);
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+private double parseValueAfterColon(String rawField) {
+    if (rawField == null || rawField.isBlank()) {
+        return 0.0;
     }
+    String[] parts = rawField.split(":", 2);
+    String numberPart = parts.length == 2 ? parts[1].trim() : parts[0].trim();
+    return numberPart.isEmpty() ? 0.0 : Double.parseDouble(numberPart);
+}
+@Override
+public void saveAllToCsv() {
+    try (CSVWriter writer = new CSVWriter(new FileWriter(filePath))) {
+        for (Employee emp : employeesStored) {
+            if (emp == null) {
+                continue;
+            }
 
+            String deptName = (emp.getDepartment() != null && emp.getDepartment().getName() != null)
+                    ? emp.getDepartment().getName()
+                    : "";
+
+            String[] row;
+            if (emp instanceof FullTimeEmployee ft) {
+                row = new String[] {
+                    emp.getId(),
+                    emp.getName(),
+                    deptName,
+                    String.valueOf(emp.getAge()),
+                    emp.getPosition(),
+                    "FullTime",
+                    "monthly salary: " + ft.getMonthlySalary(),
+                    "monthly bonus: " + ft.getMonthlyBonus()
+                };
+            } else if (emp instanceof PartTimeEmployee pt) {
+                row = new String[] {
+                    emp.getId(),
+                    emp.getName(),
+                    deptName,
+                    String.valueOf(emp.getAge()),
+                    emp.getPosition(),
+                    "PartTime",
+                    "hourly rate: " + pt.getHourlyRate(),
+                    "hours worked: " + pt.getHoursWorked()
+                };
+            } else {
+                throw new IllegalArgumentException("Unsupported Employee subtype: " + emp.getClass().getName());
+            }
+
+            writer.writeNext(row);
+        }
+    } catch (IOException e) {
+        throw new UncheckedIOException(e);
+    }
+}
    
 
 public boolean updateEmployeeInFile(Employee updatedEmployee) {
@@ -225,9 +244,13 @@ public boolean updateEmployeeInFile(Employee updatedEmployee) {
 
   
 
-  public Employee searchEmployeeById(String id) {
+public Employee searchEmployeeById(String id) {
+    if (id == null) {
+        return null;
+    }
+    String targetId = id.trim();
     for (Employee emp : employeesStored) {
-        if (emp != null && emp.getId().equals(id) ) {
+        if (emp != null && emp.getId() != null && emp.getId().trim().equals(targetId)) {
             return emp;
         }
     }
@@ -249,7 +272,10 @@ public List<Employee> searchEmployeeByDepartment(Department targetDept) {
             continue;
         }
         Department empDept = emp.getDepartment();
-        boolean sameObjectOrId = empDept == targetDept || empDept.getId() == targetDept.getId();
+        
+        boolean sameObjectOrId = empDept == targetDept
+        || (empDept.getId() != null && targetDept.getId() != null
+            && empDept.getId().trim().equalsIgnoreCase(targetDept.getId().trim()));
         boolean sameName = !targetName.isEmpty()
                 && empDept.getName() != null
                 && empDept.getName().trim().toLowerCase(Locale.ROOT).equals(targetName);

@@ -7,12 +7,7 @@ import javax.swing.JPanel;
 
 public class DashboardPanel extends JPanel implements ActionListener {
     private final JPanel p1;
-    private final JButton b1;
-    private final JButton b2;
-    private final JButton b3;
-    private final JButton b4;
-    private final JButton b5;
-    private final JButton logoutBtn;
+    private final JButton b1, b2, b3, b4, b5, b6, logoutBtn;
     private final MainFrame mf;
 
     public DashboardPanel(MainFrame m) {
@@ -22,21 +17,19 @@ public class DashboardPanel extends JPanel implements ActionListener {
         p1 = new JPanel(new GridLayout(0, 1, 0, 10));
 
         b1 = new JButton("ADD EMPLOYEE");
-        b1.addActionListener(this);
-
         b2 = new JButton("VIEW EMPLOYEES");
-        b2.addActionListener(this);
-
         b3 = new JButton("SEARCH EMPLOYEE");
-        b3.addActionListener(this);
-
         b4 = new JButton("UPDATE EMPLOYEES");
-        b4.addActionListener(this);
-
         b5 = new JButton("MANAGE DEPARTMENTS");
-        b5.addActionListener(this);
-
+        b6 = new JButton("DELETE EMPLOYEE");
         logoutBtn = new JButton("LOGOUT");
+
+        b1.addActionListener(this);
+        b2.addActionListener(this);
+        b3.addActionListener(this);
+        b4.addActionListener(this);
+        b5.addActionListener(this);
+        b6.addActionListener(this);
         logoutBtn.addActionListener(this);
 
         p1.add(b1);
@@ -44,6 +37,7 @@ public class DashboardPanel extends JPanel implements ActionListener {
         p1.add(b3);
         p1.add(b4);
         p1.add(b5);
+        p1.add(b6);
         p1.add(logoutBtn);
 
         add(p1, BorderLayout.CENTER);
@@ -52,6 +46,7 @@ public class DashboardPanel extends JPanel implements ActionListener {
     @Override
     public void actionPerformed(ActionEvent e) {
         Object src = e.getSource();
+
         if (src == b1) {
             mf.showCard(MainFrame.CARD_ADD_EMPLOYEE);
         } else if (src == b2) {
@@ -62,6 +57,8 @@ public class DashboardPanel extends JPanel implements ActionListener {
             mf.showCard(MainFrame.CARD_UPDATE_EMPLOYEE);
         } else if (src == b5) {
             mf.showCard(MainFrame.CARD_MANAGE_DEPARTMENTS);
+        } else if (src == b6) {
+            mf.showCard(MainFrame.CARD_DELETE_EMPLOYEE);
         } else if (src == logoutBtn) {
             mf.logout();
         }

@@ -12,11 +12,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 
-public class DepartmentFileHandler implements FileHandler {
+public class DepartmentFileHandler extends FileHandler {
     private static volatile DepartmentFileHandler instance;
 
     private String filePath = "departments.csv";
-    private final List<Department> departmentsStored = new ArrayList<>();
+   
 
     private DepartmentFileHandler() {
     }
@@ -42,15 +42,12 @@ public class DepartmentFileHandler implements FileHandler {
         return filePath;
     }
 
-    public List<Department> getDepartmentsStored() {
-        return departmentsStored;
-    }
-
+    
   
 
 @Override
 public void loadAll() {
-    departmentsStored.clear();
+    clearDepartments();
 
     Path path = Path.of(filePath);
     if (!Files.exists(path)) {
@@ -69,7 +66,8 @@ public void loadAll() {
             createDepartment(deptName, deptId);
         }
     } catch (FileNotFoundException e) {
-
+        // File does not exist yet; nothing to load.
+    } catch (IOException | CsvValidationException e) {
         System.err.println("Failed to load departments CSV: " + e.getMessage());
     }
 }
@@ -86,11 +84,11 @@ private void createDepartment(String name, String id) {
     }
 
     switch (key) {
-        case "marketing" -> departmentsStored.add(new Marketing(cleanId));
-        case "humanresources" -> departmentsStored.add(new HumanResources(cleanId));
-        case "it" -> departmentsStored.add(new IT(cleanId));
-        case "finance" -> departmentsStored.add(new Finance(cleanId));
-        case "sales" -> departmentsStored.add(new Sales(cleanId));
+        case "marketing" -> getDepartmentsStored().add(new Marketing(cleanId));
+        case "humanresources" -> getDepartmentsStored().add(new HumanResources(cleanId));
+        case "it" -> getDepartmentsStored().add(new IT(cleanId));
+        case "finance" -> getDepartmentsStored().add(new Finance(cleanId));
+        case "sales" -> getDepartmentsStored().add(new Sales(cleanId));
         default -> {
 
         }
@@ -100,7 +98,10 @@ private void createDepartment(String name, String id) {
 @Override
 public void saveAllToCsv() {
     try (CSVWriter writer = new CSVWriter(new FileWriter(filePath))) {
-        for (Department dept : departmentsStored) {
+        for (Department dept : getDepartmentsStored()) {
+            if (dept == null) {
+                continue;
+            }
             writer.writeNext(new String[] {
                 dept.getId(),
                 dept.getName()
@@ -111,54 +112,32 @@ public void saveAllToCsv() {
     }
 }
 
-public boolean addDepartment(Department dept) {
+
+
   
-    departmentsStored.add(dept);
-    try {
-        saveAllToCsv();
-        return true;
-    } catch (UncheckedIOException e) {
-        departmentsStored.remove(departmentsStored.size() - 1);
-        e.printStackTrace();
+public boolean removeDepartment(Department dept) {
+    if (dept == null || dept.getId() == null) {
         return false;
     }
-}
-  
- public boolean removeDepartment(Department dept) {
-    
 
-    Department target=findDepartmentById(dept.getId());
-    int index = departmentsStored.indexOf(target);
+    Department target = findDepartmentById(dept.getId());
+    int index = getDepartmentsStored().indexOf(target);
     if (index == -1) {
         return false;
     }
 
-    Department removed = departmentsStored.remove(index);
+    Department removed = getDepartmentsStored().remove(index);
     try {
         saveAllToCsv();
         return true;
     } catch (UncheckedIOException e) {
-        departmentsStored.add(index, removed);
+        getDepartmentsStored().add(index, removed);
         e.printStackTrace();
         return false;
     }
 }
-   public Department findDepartmentByName(String rawName) {
-    if (rawName == null) {
-        return null;
-    }
-    String target = rawName.trim().toLowerCase(Locale.ROOT);
-    if (target.isEmpty()) {
-        return null;
-    }
-    for (Department dept : departmentsStored) {
-        if (dept != null && dept.getName() != null
-                && dept.getName().trim().toLowerCase(Locale.ROOT).equals(target)) {
-            return dept;
-        }
-    }
-    return null;
-}  
+   
+  
 public Department findDepartmentById(String id) {
     if (id == null) {
         return null;
@@ -169,7 +148,7 @@ public Department findDepartmentById(String id) {
         return null;
     }
 
-    for (Department dept : departmentsStored) {
+    for (Department dept : getDepartmentsStored()) {
         if (dept == null || dept.getId() == null) {
             continue;
         }

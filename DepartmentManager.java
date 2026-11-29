@@ -30,6 +30,15 @@ public class DepartmentManager {
 
 
     }
+    boolean removeDepartmentbyId(String id){
+         Department dept=df.findDepartmentById(id);
+         if (dept!=null){
+           return removeDepartment(dept); 
+
+         } 
+        return false;
+    }
+
     boolean removeDepartment(Department dept){
          if (dept == null || dept.getId() == null || dept.getName() == null) {
         return false;
