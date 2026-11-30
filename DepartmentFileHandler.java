@@ -22,9 +22,13 @@ public class DepartmentFileHandler extends FileHandler {
     }
 
     public static DepartmentFileHandler getInstance() {
-        if (instance == null) 
+        if (instance == null) {
+            synchronized (DepartmentFileHandler.class) {
+                if (instance == null) {
                     instance = new DepartmentFileHandler();
-                
+                }
+            }
+        }
         return instance;
     }
 
@@ -104,7 +108,7 @@ public void saveAllToCsv() {
             });
         }
     } catch (IOException e) {
-        System.err.println("Save error: " + e.getMessage());
+        throw new UncheckedIOException(e);
     }
 }
 
@@ -128,7 +132,7 @@ public boolean removeDepartment(Department dept) {
         return true;
     } catch (UncheckedIOException e) {
         getDepartmentsStored().add(index, removed);
-        e.getMessage();
+        e.printStackTrace();
         return false;
     }
 }

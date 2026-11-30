@@ -62,5 +62,4 @@ public class DepartmentManager {
         return df.getDepartmentsStored();
 
     }
-   
 }
