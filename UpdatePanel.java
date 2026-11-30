@@ -1,5 +1,5 @@
-import javax.swing.*;
 import java.awt.*;
+import javax.swing.*;
 
 public class UpdatePanel extends JPanel {
     private MainFrame mainFrame;
@@ -29,7 +29,7 @@ public class UpdatePanel extends JPanel {
         JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
 
         idField = new JTextField();
-        idField.setEditable(false);
+        idField.setEditable(true);
         nameField = new JTextField();
         ageField = new JTextField();
         positionField = new JTextField();
@@ -76,6 +76,18 @@ public class UpdatePanel extends JPanel {
 
         add(top, BorderLayout.NORTH);
         add(form, BorderLayout.CENTER);
+    }
+
+    private void clearFields() {
+        idField.setText("");
+        nameField.setText("");
+        ageField.setText("");
+        positionField.setText("");
+        salaryField.setText("");
+        extraField.setText("");
+        departmentBox.removeAllItems();
+        currentEmployee = null;
+        idField.requestFocusInWindow();
     }
 
     private void searchEmployee() {
@@ -153,8 +165,8 @@ public class UpdatePanel extends JPanel {
             }
 
             if (manager.updateEmployee(updated)) {
-                currentEmployee = updated;
                 JOptionPane.showMessageDialog(this, "Employee updated successfully.");
+                clearFields();
             } else {
                 JOptionPane.showMessageDialog(this, "Could not update employee.");
             }

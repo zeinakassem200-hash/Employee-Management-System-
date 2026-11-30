@@ -1,16 +1,32 @@
 import java.awt.*;
 import java.util.List;
+import java.util.Set;
 import javax.swing.*;
 
 public class DepartmentPanel extends JPanel {
 
+    private static final String[] ALLOWED_DEPARTMENT_NAMES = {
+        "Sales",
+        "IT",
+        "Marketing",
+        "Human Resources",
+        "Finance"
+    };
+
+    private static final Set<String> ALLOWED_DEPARTMENTS_LOWER = Set.of(
+        "sales",
+        "it",
+        "marketing",
+        "human resources",
+        "finance"
+    );
+
     private final MainFrame mainFrame;
     private final DepartmentManager manager;
     private final JTextField idField = new JTextField(12);
-    private final JTextField nameField = new JTextField(18);
+    private final JComboBox<String> nameComboBox = new JComboBox<>(ALLOWED_DEPARTMENT_NAMES);
     private final DefaultListModel<String> listModel = new DefaultListModel<>();
     private final JList<String> departmentList = new JList<>(listModel);
-    private final JButton removeButton = new JButton("Remove Selected");
 
     public DepartmentPanel(MainFrame mainFrame, DepartmentManager manager) {
         this.mainFrame = mainFrame;
@@ -43,13 +59,15 @@ public class DepartmentPanel extends JPanel {
         JPanel form = new JPanel(new GridLayout(0, 1, 6, 6));
         form.setBorder(BorderFactory.createTitledBorder("Add Department"));
 
+        nameComboBox.setEditable(false);
+
         JButton addButton = new JButton("Add Department");
         addButton.addActionListener(e -> handleAddDepartment());
 
         form.add(new JLabel("Department ID:"));
         form.add(idField);
         form.add(new JLabel("Department Name:"));
-        form.add(nameField);
+        form.add(nameComboBox);
         form.add(addButton);
 
         return form;
@@ -60,31 +78,27 @@ public class DepartmentPanel extends JPanel {
         panel.setBorder(BorderFactory.createTitledBorder("Existing Departments"));
 
         departmentList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        removeButton.setEnabled(false);
-        removeButton.addActionListener(e -> handleRemoveDepartment());
-
-        departmentList.addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                removeButton.setEnabled(departmentList.getSelectedIndex() != -1);
-            }
-        });
-
-        JPanel bottomBar = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        bottomBar.add(removeButton);
-
         panel.add(new JScrollPane(departmentList), BorderLayout.CENTER);
-        panel.add(bottomBar, BorderLayout.SOUTH);
         return panel;
     }
 
     private void handleAddDepartment() {
         String id = idField.getText() == null ? "" : idField.getText().trim();
-        String name = nameField.getText() == null ? "" : nameField.getText().trim();
+        Object selectedName = nameComboBox.getSelectedItem();
+        String name = selectedName == null ? "" : selectedName.toString().trim();
 
         if (id.isEmpty() || name.isEmpty()) {
             JOptionPane.showMessageDialog(this,
-                    "Please enter both a Department ID and a Department Name.",
+                    "Please enter a Department ID and select a Department Name.",
                     "Validation Error",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        if (!ALLOWED_DEPARTMENTS_LOWER.contains(name.toLowerCase())) {
+            JOptionPane.showMessageDialog(this,
+                    "Invalid department name. Allowed departments: Sales, IT, Marketing, Human Resources, Finance.",
+                    "Invalid Department",
                     JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -101,7 +115,7 @@ public class DepartmentPanel extends JPanel {
         boolean added = manager.addDepartment(newDept);
         if (added) {
             idField.setText("");
-            nameField.setText("");
+            nameComboBox.setSelectedIndex(0);
             refreshDepartments();
             JOptionPane.showMessageDialog(this,
                     "Department added successfully.",
@@ -115,49 +129,10 @@ public class DepartmentPanel extends JPanel {
         }
     }
 
-    private void handleRemoveDepartment() {
-        String selectedEntry = departmentList.getSelectedValue();
-        if (selectedEntry == null || selectedEntry.isBlank()) {
-            JOptionPane.showMessageDialog(this,
-                    "Please select a department to remove.",
-                    "No Selection",
-                    JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        int separatorIndex = selectedEntry.indexOf(" - ");
-        String id = separatorIndex > 0 ? selectedEntry.substring(0, separatorIndex).trim() : selectedEntry.trim();
-
-        int confirm = JOptionPane.showConfirmDialog(this,
-                "Remove department \"" + selectedEntry + "\"?",
-                "Confirm Removal",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.WARNING_MESSAGE);
-
-        if (confirm != JOptionPane.YES_OPTION) {
-            return;
-        }
-
-        boolean removed = manager.removeDepartmentbyId(id);
-        if (removed) {
-            refreshDepartments();
-            JOptionPane.showMessageDialog(this,
-                    "Department removed successfully.",
-                    "Success",
-                    JOptionPane.INFORMATION_MESSAGE);
-        } else {
-            JOptionPane.showMessageDialog(this,
-                    "Could not remove department. Please check file permissions or logs.",
-                    "Remove Error",
-                    JOptionPane.ERROR_MESSAGE);
-        }
-    }
-
     public void refreshDepartments() {
         listModel.clear();
         List<Department> departments = manager.getDepartments();
         if (departments == null) {
-            removeButton.setEnabled(false);
             return;
         }
         for (Department dept : departments) {
@@ -165,6 +140,5 @@ public class DepartmentPanel extends JPanel {
                 listModel.addElement(dept.getId() + " - " + dept.getName());
             }
         }
-        removeButton.setEnabled(departmentList.getSelectedIndex() != -1);
     }
 }

@@ -1,6 +1,6 @@
-import com.company.ems.ui.DepartmentPanel;
-import javax.swing.*;
+
 import java.awt.*;
+import javax.swing.*;
 
 public class MainFrame extends JFrame {
     public static final String CARD_DASHBOARD = "DASHBOARD";
@@ -37,7 +37,7 @@ public class MainFrame extends JFrame {
 
     private void initCards() {
         DashboardPanel dashboardPanel = new DashboardPanel(this);
-        AddEmployeePanel addEmployeePanel = new AddEmployeePanel(this, manager);
+        AddEmployeePanel addEmployeePanel = new AddEmployeePanel(this, manager,depmanager);
         ViewEmployeesPanel viewEmployeesPanel = new ViewEmployeesPanel(this, manager);
         UpdatePanel updatePanel = new UpdatePanel(this, manager);
         SearchPanel searchPanel = new SearchPanel(this, manager);
@@ -56,6 +56,7 @@ public class MainFrame extends JFrame {
     }
 
     public void showCard(String cardName) {
+    
         cardLayout.show(cardContainer, cardName);
     }
 

@@ -1,9 +1,7 @@
-import java.awt.BorderLayout;
-import java.awt.GridLayout;
+import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import javax.swing.JButton;
-import javax.swing.JPanel;
+import javax.swing.*;
 
 public class DashboardPanel extends JPanel implements ActionListener {
     private final JPanel p1;
@@ -12,7 +10,18 @@ public class DashboardPanel extends JPanel implements ActionListener {
 
     public DashboardPanel(MainFrame m) {
         this.mf = m;
-        setLayout(new BorderLayout());
+        setLayout(new BorderLayout(15, 15));
+        setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+
+        JPanel header = new JPanel(new BorderLayout());
+        JLabel welcomeLabel = new JLabel("Welcome, admin!");
+        welcomeLabel.setFont(new Font("SansSerif", Font.BOLD, 20));
+        header.add(welcomeLabel, BorderLayout.WEST);
+
+        logoutBtn = new JButton("Logout");
+        logoutBtn.addActionListener(this);
+        header.add(logoutBtn, BorderLayout.EAST);
+        add(header, BorderLayout.NORTH);
 
         p1 = new JPanel(new GridLayout(0, 1, 0, 10));
 
@@ -22,7 +31,6 @@ public class DashboardPanel extends JPanel implements ActionListener {
         b4 = new JButton("UPDATE EMPLOYEES");
         b5 = new JButton("MANAGE DEPARTMENTS");
         b6 = new JButton("DELETE EMPLOYEE");
-        logoutBtn = new JButton("LOGOUT");
 
         b1.addActionListener(this);
         b2.addActionListener(this);
@@ -30,7 +38,6 @@ public class DashboardPanel extends JPanel implements ActionListener {
         b4.addActionListener(this);
         b5.addActionListener(this);
         b6.addActionListener(this);
-        logoutBtn.addActionListener(this);
 
         p1.add(b1);
         p1.add(b2);
@@ -38,7 +45,6 @@ public class DashboardPanel extends JPanel implements ActionListener {
         p1.add(b4);
         p1.add(b5);
         p1.add(b6);
-        p1.add(logoutBtn);
 
         add(p1, BorderLayout.CENTER);
     }
@@ -60,7 +66,8 @@ public class DashboardPanel extends JPanel implements ActionListener {
         } else if (src == b6) {
             mf.showCard(MainFrame.CARD_DELETE_EMPLOYEE);
         } else if (src == logoutBtn) {
-            mf.logout();
+            mf.logout(); 
+            
         }
     }
 }

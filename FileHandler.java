@@ -15,17 +15,41 @@ public abstract class FileHandler {
         return true;
     }
 
-    public boolean addDepartment(Department dept) {
-  
+    private String normalizeName(String value) {
+    return value == null ? "" : value.trim().replaceAll("\\s+", "").toLowerCase();
+}
+
+public boolean addDepartment(Department dept) {
+    if (dept == null || dept.getId() == null || dept.getName() == null) {
+        return false;
+    }
+
+    String id = dept.getId().trim();
+    String name = dept.getName().trim();
+    if (id.isEmpty() || name.isEmpty()) {
+        return false;
+    }
+
+    String normalizedCandidate = normalizeName(name);
+    for (Department existing : departmentsStored) {
+        if (existing.getId() != null && existing.getId().trim().equals(id)) {
+            return false;
+        }
+        if (normalizeName(existing.getName()).equals(normalizedCandidate)) {
+            return false;
+        }
+    }
+
     departmentsStored.add(dept);
     try {
         saveAllToCsv();
         return true;
     } catch (UncheckedIOException e) {
         departmentsStored.remove(departmentsStored.size() - 1);
-        e.printStackTrace();
+        System.err.println("Failed to save departments CSV: " + e.getMessage());
         return false;
-    }}
+    }
+}
     
 
     protected List<Department> getDepartmentsStored() {

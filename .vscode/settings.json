@@ -1,0 +1,7 @@
+{
+    "java.project.referencedLibraries": [
+        "lib/**/*.jar",
+        "commons-lang3-3.17.0.jar",
+        "opencsv-5.9.jar"
+    ]
+}

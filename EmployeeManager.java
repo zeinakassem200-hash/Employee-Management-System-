@@ -84,12 +84,10 @@ public class EmployeeManager {
     }
 
     /** First run only: when there are no departments, create the five standard ones. */
-    public void ensureDefaultDepartments() {
-        if (!departmentHandler.getDepartmentsStored().isEmpty()) return;
-        departmentHandler.addDepartment(new IT("1"));
-        departmentHandler.addDepartment(new HumanResources("2"));
-        departmentHandler.addDepartment(new Finance("3"));
-        departmentHandler.addDepartment(new Marketing("4"));
-        departmentHandler.addDepartment(new Sales("5"));
+public void ensureDefaultDepartments() {
+    if (!departmentHandler.getDepartmentsStored().isEmpty()) {
+        return;
     }
+    addDepartment(new GeneralDepartment("1111"));
+}
 }

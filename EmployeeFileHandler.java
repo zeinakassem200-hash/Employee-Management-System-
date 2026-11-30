@@ -13,7 +13,7 @@ import java.nio.file.Path;
 import java.util.Locale;
 
 public class EmployeeFileHandler extends FileHandler {
-    private static volatile EmployeeFileHandler instance;
+    private static  EmployeeFileHandler instance;
     private String filePath = "employees.csv";
     private final List<Employee> employeesStored = new ArrayList<>();
     
@@ -21,13 +21,9 @@ public class EmployeeFileHandler extends FileHandler {
     private EmployeeFileHandler() {
     }
 
-    public static EmployeeFileHandler getInstance() {
+  public static EmployeeFileHandler getInstance() {
         if (instance == null) {
-            synchronized (EmployeeFileHandler.class) {
-                if (instance == null) {
-                    instance = new EmployeeFileHandler();
-                }
-            }
+            instance = new EmployeeFileHandler();
         }
         return instance;
     }
@@ -48,7 +44,7 @@ public class EmployeeFileHandler extends FileHandler {
 
  
 
-@Override
+
 @Override
 public void loadAll() {
     employeesStored.clear();
@@ -216,7 +212,7 @@ public boolean updateEmployeeInFile(Employee updatedEmployee) {
         return true;
     } catch (UncheckedIOException e) {
         employeesStored.add(indexToRemove, removed);
-        e.printStackTrace();
+        e.getMessage();
         return false;
     }
 }
@@ -237,7 +233,7 @@ public boolean updateEmployeeInFile(Employee updatedEmployee) {
         return true;
     } catch (UncheckedIOException e) {
         employeesStored.remove(employeesStored.size() - 1);
-        e.printStackTrace();
+        e.getMessage();
         return false;
     }
 }
